@@ -5,13 +5,19 @@ Guidance for Claude Code when working on `apps/console`, the multi-app **host**.
 ## Project Overview
 
 This app is the catch-all Cloudflare Worker for the whole domain. It serves a **landing
-grid** of mini apps (`client/src/apps.ts`) at `/`, an SPA fallback for unclaimed paths,
+grid** of mini apps at `/`, an SPA fallback for unclaimed paths,
 the **sign-in routes** (`/api/auth/*`) for every app on the domain, and the **MCP
 gateway** (`/mcp`) that exposes every app's actions to MCP clients. Each mini app is
 an independent Worker bound to `<domain>/<slug>/*` — Worker Routes take precedence over
 the host's Custom Domain, so child apps override this catch-all for their own paths. The
 bare `/<slug>` path is not claimed; inbound links always use the trailing-slash form
 `/<slug>/`.
+
+**The console is members-only, and no app list ships to the client.** Every route
+renders behind `client/src/components/RequireMember.tsx`: a signed-out visitor sees only
+a sign-in screen. The registry is `mini-apps.json`, read only by the server;
+`GET /api/my-apps` sends each member just the cards they may see (rule under
+"Authorization"), so nobody learns about an app they can't open.
 
 The host has **no database, no Durable Object and no WebSockets**. Members, groups and
 admins live in Pocket ID; the host only brokers sign-in. Its only bindings to other
@@ -26,18 +32,24 @@ routes prerequisite) and [`docs/hosting-a-mini-app.md`](./docs/hosting-a-mini-ap
 
 ### Client (`client/`)
 
-- `src/apps.ts` — **the landing-grid registry.** One entry per card; `internal: true`
-  entries (Settings) use client-side routing, the rest are real cross-document links to
-  `/<slug>/`; optional `group` hides a card from non-members (cosmetic only)
+- `src/components/RequireMember.tsx` — **the members-only gate** wrapping every route
+  (mounted in `src/app.tsx`): sign-in screen when signed out, then loads
+  `GET /api/my-apps` and exposes it via `useAccess()`
+- `src/lib/appCards.ts` — card shapes: `settingsCard`, `cardForApp()` (from an
+  `AppSummary`), the accent-key → Tailwind gradient map; `internal: true` cards
+  (Settings) use client-side routing, the rest are real cross-document links to `/<slug>/`
 - `src/lib/session.tsx` — `SessionProvider` + `useSession()`: `user`, `isAdmin`,
   `pocketIdUrl`, `signIn()`, `signOut()`
-- `src/routes/home.tsx` — landing grid, sign-in button, "no mini apps yet" state
+- `src/routes/home.tsx` — landing grid from `useAccess().apps`, "no apps" state
 - `src/routes/settings.tsx` — the member's account (name, email, groups), "Manage
   members" link for admins, sign out
 
 ### Server (`server/`)
 
-- `src/index.ts` — Hono app: same-origin check, session middleware, mounts the auth routes
+- `src/index.ts` — Hono app: same-origin check, session middleware, mounts the auth
+  routes, `GET /api/my-apps`
+- `src/apps.ts` — the registry: reads and checks `../mini-apps.json`, `listApps()`,
+  `visibleApps(env, principal)`
 - `src/auth-routes.ts` — the OIDC flow with Pocket ID and the cookies (table below)
 - `src/oidc.ts` — Pocket ID configuration, discovery, and claims → member; shared by
   the sign-in routes and the MCP bearer check
@@ -51,7 +63,16 @@ routes prerequisite) and [`docs/hosting-a-mini-app.md`](./docs/hosting-a-mini-ap
 
 ### Shared (`shared/`)
 
-- `src/index.ts` — types the console's client and server both use (empty to start with)
+- `src/index.ts` — types the console's client and server both use: `AppEntry` (registry
+  row), `AppSummary` (wire type, no `group`), `MyAppsResponse`, `APP_ACCENTS`.
+  **Deliberately no registry**: this package is bundled into the client
+
+### Registry (`mini-apps.json`)
+
+One row per mini app: `{ slug, name, description, icon, accent, group? }` (`accent` is
+`slate | rose | emerald | sky | amber | violet`). Server-only — it gives the grid its
+cards (`server/src/apps.ts`) and the MCP gateway its bindings (`alchemy.run.ts`).
+`pnpm new-app` appends a row with placeholder card fields.
 
 ### Workspace auth package (`packages/auth/` at the repo root)
 
@@ -60,8 +81,6 @@ Shared with every mini app, so a change there changes all of them.
 - `src/session.ts` — `verifySession`, `hasGroup`, the `Principal` type, cookie name,
   `SessionKeyError` (an unusable `SESSION_PUBLIC_KEY` answers 500, never "signed out")
 - `src/hono.ts` — the middleware, imported as `…/auth/hono`
-- `src/jwt.ts` — `decodeAndVerifyJWT` for Local First Auth `did:key` tokens. Not wired
-  to any route: it is the verifier for a planned guest sign-in
 
 ## Development Commands
 
@@ -79,6 +98,7 @@ Local sign-in needs no Pocket ID — see "Local development" in
 |---|---|---|
 | `GET` | `/api` | Health check |
 | `GET` | `/api/auth/me` | `{ user, isAdmin, pocketIdUrl }`; `user: null` when signed out (never errors) |
+| `GET` | `/api/my-apps` | `{ apps: AppSummary[] }` — the registry rows this member may see, without `group`. 401 signed out |
 | `GET` | `/api/auth/login?returnTo=` | Redirect to Pocket ID (or to dev-login in local dev with no client configured) |
 | `GET` | `/api/auth/callback` | Pocket ID redirects back here; sets the cookies, redirects to `returnTo` |
 | `POST` | `/api/auth/refresh` | Re-mint the session from the refresh token; 401 = sign in again |
@@ -87,6 +107,17 @@ Local sign-in needs no Pocket ID — see "Local development" in
 | `GET` | `/api/auth/dev-token` | **Local dev only**: the same made-up member as `{ token }`, accepted by `/mcp` as a bearer token |
 | `POST` | `/mcp` | The MCP gateway (streamable HTTP, stateless). Bearer token only |
 | `GET` | `/.well-known/oauth-protected-resource/mcp` | Tells MCP clients to sign in at Pocket ID (RFC 9728). Public |
+
+## Gate states
+
+`client/src/components/RequireMember.tsx`:
+
+| State | Condition | Screen |
+|---|---|---|
+| Resolving | session or `/api/my-apps` pending | "Loading…" |
+| Signed out | no session (also: anyone Pocket ID turned away at sign-in) | sign-in screen, no app info |
+| Error | `/api/my-apps` failed (after one refresh on 401) | message + "Try again" / "Sign in again" |
+| Member | signed in | routes render; Home reads `useAccess().apps` (empty → "No apps for you yet") |
 
 ## How sign-in works
 
@@ -185,15 +216,19 @@ groups is the whole model:
 - `<slug>-admins` — admins of one mini app (checked by that app).
 - An app's optional `REQUIRED_GROUP` — who may use it at all.
 
+The landing grid mirrors that: a registry row with no `group` is shown to every member;
+one with a `group` only to members of it, of `<slug>-admins`, or of `ADMIN_GROUP`. Keep
+`group` equal to the app's `REQUIRED_GROUP`. It decides visibility only; the app
+enforces access.
+
 To change who can do what, change group membership in Pocket ID.
 
 ## Adding a mini app to the grid
 
-Add the card to `client/src/apps.ts` (`path: '/<slug>/'`, with trailing slash) and
-redeploy the host. An app trusts sessions because it carries the same
-`SESSION_PUBLIC_KEY`; the only server-side registration is its slug in `mini-apps.json`
-(written by `pnpm new-app`), which gives the MCP gateway a binding to it — so the app
-must be deployed before the host. See
+`pnpm new-app` appends the app's row to `mini-apps.json`; fill in its card fields (and
+`group`) and redeploy the host. An app trusts sessions because it carries the same
+`SESSION_PUBLIC_KEY`; its row is the only server-side registration, and it also gives the
+MCP gateway a binding to the app — so the app must be deployed before the host. See
 [`docs/hosting-a-mini-app.md`](./docs/hosting-a-mini-app.md).
 
 ## Deployment
@@ -233,10 +268,14 @@ there only if that URL's callback is allowed in Pocket ID.
 - **MCP client signs in but every request is 401** — the token wasn't issued for
   `<origin>/mcp` (the client didn't send `resource`). Add its Pocket ID client ID to
   `MCP_CLIENT_IDS`.
+- **An app's card is missing** — no row in `mini-apps.json`, the console wasn't
+  redeployed, or its `group` is one the member isn't in (group changes take up to 15
+  minutes to reach the session). A malformed row makes `/api/my-apps` answer 500 —
+  `wrangler tail` names the row.
 - **An app's tools are missing** — the app isn't in `mini-apps.json`, isn't deployed
   (or running, in dev), or the member isn't allowed into it. `wrangler tail` logs the
   reason for anything other than "not allowed".
 - **Console deploy fails on a service binding** — an app listed in `mini-apps.json`
-  hasn't been deployed to this stage yet. Deploy it first, or remove its slug.
+  hasn't been deployed to this stage yet. Deploy it first, or remove its row.
 - **Port 8787 in use** — see
   [`../../docs/port-troubleshooting.md`](../../docs/port-troubleshooting.md)

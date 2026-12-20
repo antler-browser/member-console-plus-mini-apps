@@ -18,7 +18,9 @@ import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { secureHeaders } from 'hono/secure-headers'
 import { SessionKeyError } from '@console-and-mini-apps-template/auth'
-import { sameOriginOnly, session, type AppEnv } from './auth'
+import type { MyAppsResponse } from '@console-and-mini-apps-template/console-shared'
+import { requireMember, sameOriginOnly, session, type AppEnv } from './auth'
+import { visibleApps } from './apps'
 import type { Env } from './types'
 import { authRoutes } from './auth-routes'
 import { authenticateMcp, MCP_PATH, RESOURCE_METADATA_PATH, resourceMetadata } from './mcp-auth'
@@ -48,6 +50,14 @@ app.onError((err, c) => {
 app.get('/api', (c) => c.text('😁'))
 
 app.route('/api/auth', authRoutes)
+
+/**
+ * GET /api/my-apps - the landing-grid cards this member may see (apps.ts). The client
+ * holds no app list of its own, so a visitor never learns about an app they can't open.
+ */
+app.get('/api/my-apps', requireMember(), (c) =>
+  c.json<MyAppsResponse>({ apps: visibleApps(c.env, c.var.member) }),
+)
 
 /**
  * GET /.well-known/oauth-protected-resource[/mcp] - tells an MCP client that the

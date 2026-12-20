@@ -14,8 +14,9 @@ who sign in through Pocket ID (a self-hosted OIDC provider with passkeys and gro
 | `packages/auth/` | `@<name>/auth`: the **one copy** of session verification (`verifySession`, `hasGroup`, the `Principal` types) and, under `/hono`, the auth middleware (`session()`, `sameOriginOnly()`, `requireMember()`, `requireGroup()`). The console and every app import it; the starter refers to it as `@starter/auth` and `new-app` rescopes it. |
 | `templates/mini-app-starter/` | The vendored starter that `new-app` copies. **Excluded from the workspace** (generic `@starter/*` names, plus `__SLUG__`/`__SLUG_TITLE__`/`__APP_NAME__` placeholder tokens resolved at scaffold time). Edit it to change what future apps start from; see its `UPSTREAM.md`. |
 | `scripts/` | Root scaffolding: `new-app.ts`, `setup-project.ts`, `lib/workspace.ts`. |
-| `docs/` | Shared reference docs: mini-app examples, port troubleshooting, the Local First Auth spec (kept for a planned guest path). |
+| `docs/` | Shared reference docs: mini-app examples, port troubleshooting. |
 | `docker-compose.pocket-id.yml` | A local Pocket ID for exercising the real sign-in flow. |
+| `infra/pocket-id/` | Optional: one way to host production Pocket ID — Railway IaC for the service and its volume, plus a Cloudflare proxy Worker for its hostname. See its `README.md`. |
 
 Every app is a package trio (`client` = React 19 + Vite + Tailwind 4, `server` = Hono +
 Drizzle + D1, `shared` = the app's own client/server types), deployed independently via Alchemy
@@ -94,10 +95,12 @@ this).
    the template). App data goes through the actions layer (`server/src/actions`): each
    action declares its role and a zod input schema and is mounted as a REST route with
    `route()` behind `requireMember()` from `server/src/auth.ts`.
-3. Add its card to the console's landing grid: follow "Add it to the landing grid" in
-   `apps/console/docs/hosting-a-mini-app.md`, then redeploy the host. Deploy the app
-   **before** the console: `new-app` registered it with the MCP gateway, so the console
-   binds the app's Worker.
+3. Fill in its card in `apps/console/mini-apps.json` (`new-app` added a row): follow
+   "Add it to the landing grid" in `apps/console/docs/hosting-a-mini-app.md` — set
+   `group` to the app's `REQUIRED_GROUP` if it has one — then redeploy the host. The
+   registry is server-only: the console is members-only and `GET /api/my-apps` sends
+   each member just the apps they may see. Deploy the app **before** the console: every
+   row also binds the app's Worker for the MCP gateway.
 
 ## MCP in one paragraph
 
@@ -106,7 +109,7 @@ their chat app or coding agent once, not once per app. It owns no tools: each ap
 the actions the caller may run at `GET /<slug>/api/actions` and runs one at
 `POST /<slug>/api/actions/:name` (both built from the app's `actions` registry), and
 the gateway exposes them as tools named `<slug>_<action>`. It reaches apps through
-service bindings (`APP_<SLUG>`; slugs listed in `apps/console/mini-apps.json`, kept by
+service bindings (`APP_<SLUG>`; one per row of `apps/console/mini-apps.json`, kept by
 `new-app`) and forwards each call with a one-minute session minted for the member, so
 the app authorizes it exactly like a browser request. MCP clients sign in at Pocket ID
 directly (it is the OAuth authorization server); the console only verifies the access
@@ -128,8 +131,8 @@ Because auth is a cookie, every API is same-origin only (`sameOriginOnly()`, no 
 Details: `apps/console/CLAUDE.md` ("How sign-in works").
 
 Identity is typed as `Principal = member | guest`. Only members exist today; `guest`
-and the unwired `packages/auth/src/jwt.ts` (Local First Auth `did:key` verification) are a
-seam for letting strangers in later. Don't wire it up unless asked.
+is a reserved seam for letting strangers in later — nothing verifies or mints a guest
+session. Don't wire it up unless asked.
 
 ## Env files: `.env` = prod, `.env.dev` = dev
 

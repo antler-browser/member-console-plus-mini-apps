@@ -16,6 +16,10 @@ Workers** — host it anywhere that runs a container or a binary (a small VM, Fl
 server) behind HTTPS, following <https://pocket-id.org/docs/setup/installation>. Give
 it its own hostname, e.g. `https://id.example.com`, and create the first admin there.
 
+A ready-made option lives in this repo: [`infra/pocket-id`](../../../infra/pocket-id/README.md)
+runs it on Railway (service + volume as code) behind a Cloudflare Worker that gives it
+your hostname.
+
 Passkeys are tied to that hostname: changing it later invalidates everyone's passkeys.
 
 ## 2. Create the OIDC client

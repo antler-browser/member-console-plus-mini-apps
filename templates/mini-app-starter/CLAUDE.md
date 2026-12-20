@@ -31,7 +31,7 @@ This is a pnpm workspace monorepo with three packages:
   - `Footer.tsx` - Footer with attribution link
 - `/client/src/hooks/` - React hooks
   - `useSession.tsx` - Auth state, exports `SessionProvider` and the `useSession()` hook
-  - `useWebSockets.ts` - WebSocket connection hook for real-time updates
+  - `useWebSockets.ts` - WebSocket connection hook for real-time updates (one socket, opened by `useSession`; screens listen with `useSession().subscribeToEvents((type, data) => …)`, which returns unsubscribe)
 - `/client/src/lib/api.ts` - `apiFetch()` (this app's API, with session refresh), `signIn()`, `signOut()`
 - `/client/src/routes/` - Route components
   - `index.tsx` - React Router root route
@@ -69,7 +69,6 @@ Shared by the console and every app. A change there changes all of them, so don'
 
 - `src/session.ts` - `verifySession`, `hasGroup`, the `Principal` type, `SessionKeyError`
 - `src/hono.ts` (`@starter/auth/hono`) - `session()`, `sameOriginOnly()`, `requireMember(check?)`, `requireGroup()`, `isAllowedOrigin()`
-- `src/jwt.ts` - Local First Auth `did:key` JWT verification. Not wired to any route (a seam for a planned guest sign-in); leave it alone unless asked
 
 #### Root
 
@@ -386,7 +385,6 @@ No manual migration steps needed - everything is handled by `alchemy.run.ts` con
 
 - **drizzle-orm** - Database ORM
 - **jose** (via `packages/auth`) - Verifies the session cookie (EdDSA JWT)
-- **@noble/curves**, **base58-universal**, **jwt-decode** (via `packages/auth`) - used only by the unwired `jwt.ts`
 
 #### Development Tools
 

@@ -23,9 +23,8 @@ export interface MemberPrincipal {
 }
 
 /**
- * A stranger identified by a Local First Auth `did:key` (see jwt.ts). Nothing
- * produces guest sessions yet — the type exists so routes and schemas already
- * distinguish the two kinds of identity.
+ * A non-member. Nothing produces guest sessions yet — the type exists so routes
+ * and schemas already distinguish the two kinds of identity.
  */
 export interface GuestPrincipal {
   kind: 'guest'

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import { useWebSockets } from './useWebSockets'
 import { apiFetch, signIn, signOut as endSession } from '../lib/api'
 
@@ -9,6 +9,9 @@ export interface User {
   avatar: string | null
   isAdmin: boolean
 }
+
+/** A listener for the app's WebSocket broadcasts: the message's `type` and `data`. */
+export type AppEventListener = (type: string, data: unknown) => void
 
 interface SessionContextType {
   /** The member's row in this app; null if signed out, or removed by an admin reset. */
@@ -25,6 +28,11 @@ interface SessionContextType {
   join: () => Promise<void>
   signIn: () => void
   signOut: () => Promise<void>
+  /**
+   * Subscribe to the app's WebSocket broadcasts (every message type, 'reset' included).
+   * Returns unsubscribe, so it can be returned from a useEffect.
+   */
+  subscribeToEvents: (listener: AppEventListener) => () => void
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined)
@@ -36,13 +44,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [forbidden, setForbidden] = useState(false)
 
-  // WebSocket connection for real-time updates
-  const handleReset = useCallback(() => setUser(null), [])
-  const { resetMessage, setResetMessage } = useWebSockets({
-    userId: user?.id,
-    isAdmin: user?.isAdmin ?? false,
-    onReset: handleReset,
-  })
+  const [resetMessage, setResetMessage] = useState<string | null>(null)
+
+  // Small event bus so screens can react to broadcasts without their own sockets
+  const listenersRef = useRef<Set<AppEventListener>>(new Set())
+  const subscribeToEvents = useCallback((listener: AppEventListener) => {
+    listenersRef.current.add(listener)
+    return () => {
+      listenersRef.current.delete(listener)
+    }
+  }, [])
+
+  // WebSocket connection for real-time updates. 'reset' is handled here (the admin who
+  // ran it keeps their row; everyone else was removed); every message reaches listeners.
+  const isAdminRef = useRef(false)
+  isAdminRef.current = user?.isAdmin ?? false
+  const handleMessage = useCallback((type: string, data: unknown) => {
+    if (type === 'reset') {
+      const message = (data as { message?: unknown } | null)?.message
+      setResetMessage(typeof message === 'string' ? message : '')
+      if (!isAdminRef.current) setUser(null)
+    }
+    for (const listener of listenersRef.current) listener(type, data)
+  }, [])
+  useWebSockets({ userId: user?.id, onMessage: handleMessage })
 
   // Add the member to the app. 401 just means nobody is signed in yet.
   const loadUser = useCallback(async () => {
@@ -51,6 +76,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (response.ok) {
         setUser(await response.json())
         setSignedIn(true)
+        setForbidden(false)
       } else if (response.status === 403) {
         setSignedIn(true)
         setForbidden(true)
@@ -87,6 +113,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     join: loadUser,
     signIn,
     signOut,
+    subscribeToEvents,
   }
 
   return (

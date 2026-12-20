@@ -72,6 +72,6 @@ Custom Domain, so child apps override the catch-all automatically — no change 
 host is needed at request time, and no DNS work is needed because the Custom Domain
 already created the hostname's record.
 
-To make an app appear in the landing grid, add its card per
+To make an app appear in the landing grid, fill in its row in `mini-apps.json` per
 **"Add it to the landing grid"** in
 [hosting-a-mini-app.md](./hosting-a-mini-app.md) and redeploy the host.

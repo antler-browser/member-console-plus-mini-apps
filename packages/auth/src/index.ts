@@ -15,5 +15,3 @@ export {
   type MemberPrincipal,
   type GuestPrincipal,
 } from './session.js'
-// Not wired into any route yet: the verifier for the planned Local First Auth guest path.
-export { decodeAndVerifyJWT, type LocalFirstAuthJWTPayload } from './jwt.js'

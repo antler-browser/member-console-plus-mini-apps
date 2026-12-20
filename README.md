@@ -32,6 +32,7 @@ scripts/
   setup-project.ts    pnpm setup-project [name] (one-time setup)
 docs/                 Shared reference docs (examples, troubleshooting)
 docker-compose.pocket-id.yml   A local Pocket ID, for trying the real sign-in flow
+infra/pocket-id/      Optional: host production Pocket ID on Railway behind Cloudflare
 ```
 
 Each app is a self-contained trio of packages (`client` / `server` / `shared`) with its
@@ -140,8 +141,8 @@ This copies `templates/mini-app-starter` into `apps/check-in`, then:
   `<workspace>-check-in-mini-app`;
 - claims a free port pair and wires the `/check-in/` subpath (Vite base + proxy, router
   basename, Hono basePath, Alchemy routes);
-- registers the app with the console's MCP gateway (`apps/console/mini-apps.json` plus a
-  dev service binding);
+- registers the app with the console: a row in `apps/console/mini-apps.json` (its
+  landing-grid card and MCP gateway binding) plus a dev service binding;
 - adds the root tsconfig reference, installs, and runs the app's local D1 migrations.
 
 `cd apps/check-in && pnpm dev` works immediately.
@@ -153,8 +154,9 @@ group. Build features through its actions layer (`server/src/actions`): each act
 declares its role and input schema, and becomes both a REST route for the app's own UI
 and an MCP tool. See the app's own `CLAUDE.md`.
 
-The one manual step is **adding the app's card to the landing grid**: follow "Add it
-to the landing grid" in
+The one manual step is **filling in the app's card** in `apps/console/mini-apps.json`
+(description, icon, and a `group` if only one group may use it): follow "Add it to the
+landing grid" in
 [`apps/console/docs/hosting-a-mini-app.md`](apps/console/docs/hosting-a-mini-app.md).
 Then deploy the app **before** redeploying the console, because the console binds every
 app listed in `mini-apps.json` and its deploy fails if one doesn't exist yet.
@@ -180,7 +182,9 @@ deploy the app first and then redeploy the console, so the console's gateway can
 **Pocket ID first.** Before the console's first deploy, host Pocket ID and create an
 OIDC client for the site. Set `POCKET_ID_ISSUER` / `POCKET_ID_CLIENT_ID` in
 `apps/console/alchemy.run.ts` and `POCKET_ID_CLIENT_SECRET` in `apps/console/.env`.
-[`pocket-id-setup.md`](apps/console/docs/pocket-id-setup.md) walks through it.
+[`pocket-id-setup.md`](apps/console/docs/pocket-id-setup.md) walks through it, and
+[`infra/pocket-id`](infra/pocket-id/README.md) is a ready-made way to host it (Railway
+behind a Cloudflare Worker).
 
 **`ALCHEMY_STATE_TOKEN`** is a secret you invent yourself; nothing issues it. It guards
 the small state Worker that Alchemy deploys to your Cloudflare account. Use one token
@@ -247,13 +251,9 @@ Reference
 - [`CLAUDE.md`](CLAUDE.md): agent guide for working in this workspace
 - [`apps/console/README.md`](apps/console/README.md) and [`apps/console/CLAUDE.md`](apps/console/CLAUDE.md): how the host console works, including sign-in and the MCP gateway
 - [`docs/port-troubleshooting.md`](docs/port-troubleshooting.md): freeing stuck dev ports
-- [`docs/local-first-auth-spec.md`](docs/local-first-auth-spec.md): Local First Auth, kept for a planned guest sign-in (not used yet)
 
 ## Credits
 
-The mini-app template is vendored from
-[antler-browser/mini-app-starter](https://github.com/antler-browser/mini-app-starter)
-(see `UPSTREAM.md`), by way of
-[console-and-mini-apps-template](https://github.com/antler-browser/console-and-mini-apps-template),
-which generalized it into a multi-app workspace with a host console. This repo swaps
-that template's Local First Auth sign-in for Pocket ID.
+Built from
+[member-console-plus-mini-apps](https://github.com/antler-browser/member-console-plus-mini-apps),
+a multi-app workspace with a host console and Pocket ID sign-in.

@@ -24,28 +24,10 @@ function SettingsLayout({ children }: { children: React.ReactNode }) {
  * page only shows what the current session carries, so there is nothing to edit here.
  */
 export function Settings() {
-  const { user, isAdmin, pocketIdUrl, loading, signIn, signOut } = useSession()
+  const { user, isAdmin, pocketIdUrl, signOut } = useSession()
 
-  if (loading) {
-    return (
-      <SettingsLayout>
-        <div className="card p-10 text-center text-gray-500">Loading…</div>
-      </SettingsLayout>
-    )
-  }
-
-  if (!user) {
-    return (
-      <SettingsLayout>
-        <div className="card p-10 text-center">
-          <p className="text-gray-600">You're not signed in.</p>
-          <button onClick={signIn} className="btn-primary mt-5 px-6 py-2.5">
-            Sign in
-          </button>
-        </div>
-      </SettingsLayout>
-    )
-  }
+  // Rendered behind <RequireMember>, so the session has loaded and a member is signed in.
+  if (!user) return null
 
   return (
     <SettingsLayout>

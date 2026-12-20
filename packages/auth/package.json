@@ -22,10 +22,7 @@
     "prepare": "tsc -b"
   },
   "dependencies": {
-    "@noble/curves": "^2.0.1",
-    "base58-universal": "^2.0.0",
-    "jose": "^6.3.1",
-    "jwt-decode": "^4.0.0"
+    "jose": "^6.3.1"
   },
   "peerDependencies": {
     "hono": "^4.10.7"

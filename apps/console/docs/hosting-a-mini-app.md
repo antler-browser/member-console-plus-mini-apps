@@ -165,25 +165,33 @@ apps get both routes from their actions layer (`server/src/actions`).
 
 ## Part B — Add it to the landing grid
 
-One edit in `apps/console` (`pnpm new-app` has already made the second), then deploy.
+`pnpm new-app` has already added the app to the console's registry; you fill in its
+card, then deploy.
 
-### 1. Landing-grid card — `client/src/apps.ts`
+### 1. Registry row — `apps/console/mini-apps.json`
 
-```ts
-{ slug: 'guestbook', name: 'Guestbook', description: '…', path: '/guestbook/', icon: '📖', accent: 'from-rose-400 to-orange-300' }
+```json
+{ "slug": "guestbook", "name": "Guestbook", "description": "…", "icon": "📖", "accent": "rose", "group": "family" }
 ```
 
-`path` MUST be `/<slug>/` **with the trailing slash** — it's a real cross-document link,
-and the child Worker only claims `/<slug>/*`; the bare `/<slug>` URL falls to the host's
-catch-all and won't render the app.
+`accent` is a palette key: `slate | rose | emerald | sky | amber | violet`. The card
+links to `/<slug>/` **with the trailing slash** — a real cross-document link, since the
+child Worker only claims `/<slug>/*` and the bare `/<slug>` URL falls to the host's
+catch-all.
 
-Add `group: 'family'` to show the card only to members of that Pocket ID group. This
-only hides the card — the app enforces access itself, through its `REQUIRED_GROUP`.
+The registry is **server-only**: the console is members-only, and `GET /api/my-apps`
+sends each member just the cards they may see, so nobody learns about an app they can't
+open. With no `group`, every member sees the card; with one, only members of that
+Pocket ID group, of `<slug>-admins` and site admins do. Set `group` to the app's
+`REQUIRED_GROUP` — the card's visibility is cosmetic, the app enforces access itself.
+The server checks every row on its first request and answers 500 naming a bad one.
 
-### 2. Register it with the MCP gateway
+### 2. MCP gateway binding
 
-`pnpm new-app` already did this. For an app that wasn't scaffolded here, add its slug
-to `apps/console/mini-apps.json` and a dev binding to `apps/console/wrangler.toml`:
+Every row in `mini-apps.json` also gives the MCP gateway a service binding to the app
+(`alchemy.run.ts` reads the slugs). `pnpm new-app` already added the dev binding; for an
+app that wasn't scaffolded here, add its row and a dev binding to
+`apps/console/wrangler.toml`:
 
 ```toml
 [[services]]
@@ -193,8 +201,8 @@ service = "<the app's dev Worker name>"
 
 In production the console binds `<workspace>-<slug>-mini-app-<stage>`; an app whose
 Worker is named differently needs its own `WorkerRef` in the console's `alchemy.run.ts`.
-The app must serve the action manifest and runner (§7 above) to show up as tools. To
-keep an app out of the gateway, leave its slug out of `mini-apps.json`.
+The app must serve the action manifest and runner (§7 above) to show up as tools.
+Removing an app's row takes it off the grid and out of the gateway.
 
 ### 3. Deploy the app, then redeploy the host
 
@@ -207,5 +215,5 @@ The order matters: the host's deploy binds every Worker listed in `mini-apps.jso
 fails if one doesn't exist yet.
 
 An app is part of the site because it is routed on the same origin and carries the same
-`SESSION_PUBLIC_KEY`; the slug in `mini-apps.json` is the only server-side registration,
-and it exists only for the MCP gateway.
+`SESSION_PUBLIC_KEY`; its row in `mini-apps.json` is the only server-side registration
+(its card and its MCP gateway binding).

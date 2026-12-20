@@ -50,13 +50,16 @@ const ADMIN_GROUP = 'admins'
 // client fails to ask Pocket ID for the gateway's address (docs/pocket-id-setup.md §5).
 const MCP_CLIENT_IDS: string = ''
 
-// The mini apps the MCP gateway (/mcp) can reach: slugs in mini-apps.json, maintained by
-// `pnpm new-app`. Each gets a service binding `APP_<SLUG>` to that app's Worker, so the
-// app must be deployed BEFORE the console (binding a Worker that doesn't exist fails
-// the deploy). Remove a slug from the file to take an app out of the gateway.
-const MINI_APPS = JSON.parse(
-  fs.readFileSync(new URL('./mini-apps.json', import.meta.url), 'utf8'),
-) as string[]
+// The mini apps: mini-apps.json, the registry (landing-grid cards, read by the server;
+// maintained by `pnpm new-app`). Each app also gets a service binding `APP_<SLUG>` to its
+// Worker for the MCP gateway (/mcp), so the app must be deployed BEFORE the console
+// (binding a Worker that doesn't exist fails the deploy). Remove an app's row to take it
+// off the grid and out of the gateway.
+const MINI_APPS = (
+  JSON.parse(fs.readFileSync(new URL('./mini-apps.json', import.meta.url), 'utf8')) as {
+    slug: string
+  }[]
+).map((app) => app.slug)
 
 const missing = [
   SESSION_PUBLIC_KEY.startsWith('REPLACE_WITH') && 'SESSION_PUBLIC_KEY (run `pnpm setup-project`)',

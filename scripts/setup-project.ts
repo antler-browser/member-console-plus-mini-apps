@@ -20,7 +20,7 @@
  * 1. name — defaults to the repo directory name. Every occurrence of the
  *    template name (package scope `@<name>/`, Cloudflare resource names
  *    `<name>-…`, and the Title Case display strings) is rewritten across the
- *    root files, `apps/console` and `packages/`.
+ *    root files, `apps/console`, `packages/` and `infra/`.
  *
  * 2. ALCHEMY_STATE_TOKEN and 3. CLOUDFLARE_ACCOUNT_ID — deploy creds, written to
  *    `apps/console/.env` (created from `.env.example`). Both are account-wide;
@@ -82,6 +82,7 @@ const CONSOLE_DIR = path.join(REPO_ROOT, 'apps', 'console')
 const TEMPLATE_DIR = path.join(REPO_ROOT, 'templates', 'mini-app-starter')
 /** Shared workspace libraries (e.g. packages/auth): renamed with the console. */
 const PACKAGES_DIR = path.join(REPO_ROOT, 'packages')
+const INFRA_DIR = path.join(REPO_ROOT, 'infra')
 
 const USAGE =
   'Usage: pnpm setup-project [name] [--allowed-production-origin <url>] [--github-url <url>]\n' +
@@ -445,6 +446,7 @@ if (renameNeeded) {
     ...rootFiles,
     ...walk(CONSOLE_DIR),
     ...(fs.existsSync(PACKAGES_DIR) ? walk(PACKAGES_DIR) : []),
+    ...(fs.existsSync(INFRA_DIR) ? walk(INFRA_DIR) : []),
   ]
 
   /**
@@ -555,10 +557,29 @@ function setInConsoleAlchemy(name: string, value: string): boolean {
   return true
 }
 
+/**
+ * infra/pocket-id (the optional Railway + Cloudflare hosting) names the same hostname as
+ * the issuer in two files. Silent when the folder was deleted.
+ */
+function setPocketIdHost(issuer: string): void {
+  const host = new URL(issuer).host
+  const pattern = constLineRe('POCKET_ID_HOST')
+  for (const rel of ['alchemy.run.ts', path.join('.railway', 'railway.ts')]) {
+    const file = path.join(INFRA_DIR, 'pocket-id', rel)
+    if (!fs.existsSync(file)) continue
+    const before = fs.readFileSync(file, 'utf8')
+    const m = before.match(pattern)
+    if (!m) continue
+    fs.writeFileSync(file, before.replace(pattern, () => `${m[1]}${m[2]}${host}${m[2]}`))
+    console.log(`   updated     infra/pocket-id/${rel}  (POCKET_ID_HOST → ${host})`)
+  }
+}
+
 let pocketIdSet = 0
 if (answers.issuer || answers.clientId) {
   console.log(`\n🪪 Setting Pocket ID\n`)
   if (answers.issuer && setInConsoleAlchemy('POCKET_ID_ISSUER', answers.issuer)) pocketIdSet++
+  if (answers.issuer) setPocketIdHost(answers.issuer)
   if (answers.clientId && setInConsoleAlchemy('POCKET_ID_CLIENT_ID', answers.clientId)) pocketIdSet++
 }
 

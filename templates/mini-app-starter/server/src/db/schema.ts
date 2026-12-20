@@ -2,10 +2,10 @@ import { sql } from 'drizzle-orm'
 import { text, index, sqliteTable, integer } from 'drizzle-orm/sqlite-core'
 
 export const users = sqliteTable('users', {
-  // Who this is: Pocket ID's subject for a member. (A guest would be keyed by their
-  // did:key — the two can never collide.) Never an email or a name: those can change.
+  // Who this is: Pocket ID's subject for a member. Never an email or a name: those
+  // can change.
   id: text('id').notNull().primaryKey(),
-  // 'member' today. 'guest' is reserved for Local First Auth sign-ins.
+  // 'member' today. 'guest' is reserved for non-member sign-ins.
   kind: text('kind', { enum: ['member', 'guest'] }).notNull().default('member'),
   name: text('name'),
   // Picture URL from Pocket ID, copied at the member's last visit.

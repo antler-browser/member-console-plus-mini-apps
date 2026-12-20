@@ -19,14 +19,16 @@
  *     — then fails loudly if any token survived the pass
  *   - claims a free worker + vite port pair so apps can run side by side
  *   - wires the app into the root tsconfig references
- *   - registers the app with the console's MCP gateway (apps/console/mini-apps.json
- *     + a service binding in apps/console/wrangler.toml)
+ *   - registers the app with the console: a row in apps/console/mini-apps.json (its
+ *     landing-grid card, and the slug the MCP gateway binds) + a service binding in
+ *     apps/console/wrangler.toml
  *   - installs and runs the app's local D1 migrations
  *
  * The scaffolded app is fully wired for `/<slug>/` subpath serving, and already
  * trusts the host console's session (the template carries the session public key).
- * The one thing that stays manual is adding the app's card to the console's landing
- * grid — the closing checklist points at apps/console/docs/hosting-a-mini-app.md.
+ * What stays manual is filling in the app's card (description, icon, accent, and a
+ * `group` matching the app's REQUIRED_GROUP) — the closing checklist points at
+ * apps/console/docs/hosting-a-mini-app.md.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -249,11 +251,12 @@ if (!rootTsconfig.references?.some((r) => r.path === refPath)) {
   fs.writeFileSync(rootTsconfigPath, JSON.stringify(rootTsconfig, null, 2) + '\n')
 }
 
-// ── MCP gateway (the console binds every app it can reach) ─────────────────
+// ── console registry (landing-grid card + MCP gateway binding) ─────────────
 /**
- * Register the app with the console's MCP gateway: its slug in mini-apps.json (read
- * by the console's alchemy.run.ts for the production service binding) and a
- * `[[services]]` entry in the console's wrangler.toml (the dev binding).
+ * Register the app with the console: a row in mini-apps.json (the server-side registry:
+ * its landing-grid card, and the slug the console's alchemy.run.ts binds for the MCP
+ * gateway in production) and a `[[services]]` entry in the console's wrangler.toml (the
+ * dev binding).
  */
 function registerWithGateway(): boolean {
   const consoleDir = path.join(APPS_DIR, 'console')
@@ -261,9 +264,10 @@ function registerWithGateway(): boolean {
   const consoleWranglerPath = path.join(consoleDir, 'wrangler.toml')
   if (!fs.existsSync(listPath) || !fs.existsSync(consoleWranglerPath)) return false
 
-  const slugs = JSON.parse(fs.readFileSync(listPath, 'utf8')) as string[]
-  if (!slugs.includes(slug)) {
-    fs.writeFileSync(listPath, JSON.stringify([...slugs, slug].sort(), null, 2) + '\n')
+  const registry = JSON.parse(fs.readFileSync(listPath, 'utf8')) as { slug: string }[]
+  if (!registry.some((app) => app.slug === slug)) {
+    const entry = { slug, name: toTitleCase(slug), description: '', icon: '🧩', accent: 'slate' }
+    fs.writeFileSync(listPath, JSON.stringify([...registry, entry], null, 2) + '\n')
   }
 
   const binding = `APP_${slug.toUpperCase().replaceAll('-', '_')}`
@@ -307,7 +311,7 @@ console.log(`
    packages  ${pkgScope}{,-client,-server,-shared}
    ports     worker :${workerPort} · vite :${vitePort}  →  http://localhost:${vitePort}/${slug}/
    serving   /${slug}/ base + /${slug}/api/* (already wired)
-   mcp       ${gatewayRegistered ? `registered with the console's gateway (tools named ${slug}_<action>)` : '⚠ apps/console not found — not registered with the MCP gateway'}
+   console   ${gatewayRegistered ? `card added to apps/console/mini-apps.json; MCP tools named ${slug}_<action>` : '⚠ apps/console not found — not registered with the console'}
    db        ${migrated ? 'local D1 migrated ✔' : `⚠ run: cd apps/${slug} && pnpm run db:run-migrations`}
 
 Next steps:
@@ -328,9 +332,10 @@ Next steps:
   }
      (routes attach automatically once ALLOWED_PRODUCTION_ORIGIN is your real domain —
       edit the literal in each app's alchemy.run.ts and the template's)
-  4. Add the app's card to the console's landing grid — follow "Add it to the landing
-     grid" in apps/console/docs/hosting-a-mini-app.md, then redeploy the host. Deploy
-     the app FIRST: the console binds its Worker for the MCP gateway.
+  4. Fill in the app's card in apps/console/mini-apps.json (description, icon, accent,
+     and a "group" matching REQUIRED_GROUP if the app is limited to one) — see "Add it
+     to the landing grid" in apps/console/docs/hosting-a-mini-app.md — then redeploy
+     the host. Deploy the app FIRST: the console binds its Worker for the MCP gateway.
      Who may use or administer the app is decided by Pocket ID groups: see
      apps/${slug}/CLAUDE.md ("Auth").
 `)

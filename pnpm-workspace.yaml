@@ -12,6 +12,8 @@ packages:
   - apps/*/client
   - apps/*/server
   - apps/*/shared
+  # Infrastructure outside Cloudflare (e.g. infra/pocket-id: Railway IaC for Pocket ID)
+  - infra/*
 
 # pnpm 10 blocks dependency build scripts by default. These three need theirs:
 # workerd is wrangler's runtime, esbuild is vite's bundler, sharp is image processing.
