@@ -1,0 +1,39 @@
+{
+  "name": "@console-and-mini-apps-template/console",
+  "private": true,
+  "description": "The host console — landing grid, SPA fallback, and Pocket ID sign-in for the workspace's mini apps.",
+  "license": "MIT",
+  "keywords": [
+    "pocket-id",
+    "oidc",
+    "passkeys",
+    "cloudflare-workers",
+    "mini-apps"
+  ],
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "predev": "tsx scripts/ensure-env-dev.ts && tsx scripts/build-client-if-missing.ts && pnpm --filter=@console-and-mini-apps-template/auth build && pnpm --filter=@console-and-mini-apps-template/console-shared build",
+    "dev": "concurrently \"wrangler dev --local --env-file .env.dev\" \"pnpm dev:client\" --names \"worker,client\" --prefix-colors \"blue,green\"",
+    "dev:client": "pnpm --filter=@console-and-mini-apps-template/console-client dev",
+    "predev:server": "tsx scripts/ensure-env-dev.ts",
+    "dev:server": "wrangler dev --local --env-file .env.dev",
+    "deploy:cloudflare": "pnpm build && tsx --env-file-if-exists=.env alchemy.run.ts",
+    "destroy:cloudflare": "tsx --env-file-if-exists=.env alchemy.run.ts --destroy",
+    "preflight:cloudflare": "tsx --env-file-if-exists=.env alchemy.run.ts --read",
+    "build": "pnpm run --filter=@console-and-mini-apps-template/auth build && pnpm run --filter=@console-and-mini-apps-template/console-shared build && pnpm run --filter=@console-and-mini-apps-template/console-client build",
+    "build:client": "pnpm --filter=@console-and-mini-apps-template/console-client build"
+  },
+  "dependencies": {
+    "@console-and-mini-apps-template/auth": "workspace:*",
+    "@console-and-mini-apps-template/console-shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "alchemy": "0.77.0",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "wrangler": "^4.53.0"
+  }
+}

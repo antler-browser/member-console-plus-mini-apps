@@ -1,0 +1,37 @@
+{
+  "name": "@console-and-mini-apps-template/auth",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Session verification and Hono auth middleware shared by the host console and every mini app.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./hono": {
+      "types": "./dist/hono.d.ts",
+      "import": "./dist/hono.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "dev": "tsc -b --watch",
+    "prepare": "tsc -b"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.0.1",
+    "base58-universal": "^2.0.0",
+    "jose": "^6.3.1",
+    "jwt-decode": "^4.0.0"
+  },
+  "peerDependencies": {
+    "hono": "^4.10.7"
+  },
+  "devDependencies": {
+    "hono": "^4.10.7",
+    "typescript": "~5.9.3"
+  }
+}

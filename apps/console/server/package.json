@@ -1,0 +1,22 @@
+{
+  "name": "@console-and-mini-apps-template/console-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local"
+  },
+  "dependencies": {
+    "@console-and-mini-apps-template/auth": "workspace:*",
+    "@console-and-mini-apps-template/console-shared": "workspace:*",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "hono": "^4.10.7",
+    "jose": "^6.3.1",
+    "oauth4webapi": "^3.8.9"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251205.0",
+    "typescript": "~5.9.3",
+    "wrangler": "^4.53.0"
+  }
+}

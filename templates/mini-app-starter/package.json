@@ -1,0 +1,42 @@
+{
+  "name": "mini-app-starter",
+  "private": true,
+  "description": "An opinionated starter template for building small mini apps for you and your group. Built using Pocket ID sign-in, Cloudflare Workers, D1, and Durable Objects.",
+  "license": "MIT",
+  "keywords": [
+    "pocket-id",
+    "oidc",
+    "passkeys",
+    "cloudflare-workers",
+    "d1",
+    "durable-objects",
+    "mini-apps"
+  ],
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "predev": "tsx scripts/ensure-env-dev.ts && tsx scripts/build-client-if-missing.ts && pnpm --filter=@starter/auth build && pnpm --filter=@starter/shared build",
+    "predev:server": "tsx scripts/ensure-env-dev.ts && tsx scripts/build-client-if-missing.ts",
+    "dev": "concurrently \"wrangler dev --local --env-file .env.dev\" \"pnpm dev:client\" --names \"worker,client\" --prefix-colors \"blue,green\"",
+    "dev:client": "pnpm --filter=./client dev",
+    "dev:server": "wrangler dev --local --env-file .env.dev",
+    "deploy:cloudflare": "pnpm build && tsx --env-file-if-exists=.env alchemy.run.ts",
+    "destroy:cloudflare": "tsx --env-file-if-exists=.env alchemy.run.ts --destroy",
+    "preflight:cloudflare": "tsx --env-file-if-exists=.env alchemy.run.ts --read",
+    "build": "pnpm run --filter=@starter/auth build && pnpm run --filter=@starter/shared build && pnpm run --filter=./client build",
+    "build:client": "pnpm --filter=./client build",
+    "db:generate-migrations": "pnpm --filter=./server db:generate-migrations",
+    "db:run-migrations": "tsx scripts/run-dev-migrations.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.44.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "alchemy": "0.77.0",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "wrangler": "^4.53.0"
+  }
+}

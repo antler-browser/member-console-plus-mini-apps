@@ -1,0 +1,16 @@
+# Response headers for the built client (Workers Static Assets reads this file from the
+# root of client/dist — Vite copies it there from client/public). The API's headers are
+# set in server/src/index.ts (secureHeaders()).
+#
+# Why this matters: every mini app on this domain shares one origin and one session
+# cookie. A script injected anywhere on the domain can call every app's API as the
+# signed-in member, so the CSP below is the main line of defence: no inline or
+# third-party scripts, no framing, and the page may only talk to its own origin.
+# Extend connect-src / img-src if the console ever needs another host. Profile pictures
+# come from Pocket ID (any https host), hence the broad img-src.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

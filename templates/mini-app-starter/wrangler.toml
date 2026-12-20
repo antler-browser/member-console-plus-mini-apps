@@ -1,0 +1,57 @@
+# This is used in development only (Alchemy is used for production deployments).
+# __APP_NAME__ and __SLUG__ are replaced with real values by `pnpm new-app`.
+
+name = "__APP_NAME__-dev"
+main = "server/src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# D1 Database binding
+[[d1_databases]]
+binding = "DB"
+database_name = "__APP_NAME__-dev-db"
+database_id = "local"
+
+# Durable Object binding
+[[durable_objects.bindings]]
+name = "DURABLE_OBJECT"
+class_name = "Broadcaster"
+script_name = "__APP_NAME__-dev"
+
+# Durable Object migration
+[[migrations]]
+tag = "v1"
+new_classes = ["Broadcaster"]
+
+# Static assets (client build). In dev Vite serves the client at :5173, but the
+# binding must exist because the worker's fetch handler references env.ASSETS.
+# run_worker_first mirrors production (alchemy.run.ts).
+[assets]
+directory = "./client/dist"
+binding = "ASSETS"
+html_handling = "auto-trailing-slash"
+not_found_handling = "single-page-application"
+run_worker_first = true
+
+# Secrets required by the Worker (uncomment when you add your first secret).
+# In local dev, `pnpm dev` runs `wrangler dev --env-file .env.dev`, which loads
+# ONLY these keys from `.env.dev` into c.env (never `.env`, which holds prod values
+# + deploy creds for alchemy). Missing keys log a warning; dev stays runnable.
+# [secrets]
+# required = ["MY_SECRET"]
+
+[vars]
+# ALLOWED_PRODUCTION_ORIGIN is the prod origin only — set it in alchemy.run.ts and
+# leave it unset here.
+
+# DEV-ONLY public key matching the dev keypair in apps/console/wrangler.toml, so the
+# session the console sets in dev verifies here. Production uses the key in
+# alchemy.run.ts — never this one.
+SESSION_PUBLIC_KEY = "cgdaPhRpGWpYMBTM1ALk5lU3kq7r_4VabWDsTSvmHys"
+ADMIN_GROUP = "admins"
+# Restrict the app to one Pocket ID group (mirror alchemy.run.ts when you set it there).
+# REQUIRED_GROUP = "family"
+
+# Dev server configuration
+[dev]
+port = 8787

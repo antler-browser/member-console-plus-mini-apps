@@ -1,0 +1,34 @@
+# A LOCAL Pocket ID for development — not a production deployment.
+#
+#   docker compose -f docker-compose.pocket-id.yml up -d
+#
+# Then open http://localhost:1411 to create the first admin, and follow
+# apps/console/docs/pocket-id-setup.md ("Local Pocket ID") to connect the console.
+# You only need this to exercise the real sign-in flow; day-to-day, `pnpm dev` signs
+# you in as a made-up member with no Pocket ID at all.
+services:
+  pocket-id:
+    image: pocketid/pocket-id:v3
+    restart: unless-stopped
+    environment:
+      APP_URL: http://localhost:1411
+      # Dev-only value. A real instance needs its own: openssl rand -base64 32
+      ENCRYPTION_KEY: local-dev-only-encryption-key-0000
+      # Optional: lets scripts manage users, groups and clients through the API
+      # (header X-API-Key). Unset by default.
+      STATIC_API_KEY: ${POCKET_ID_STATIC_API_KEY:-}
+    ports:
+      - 1411:1411
+    volumes:
+      - pocket-id-data:/app/data
+      - pocket-id-cache:/app/cache
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 1m30s
+      timeout: 5s
+      retries: 2
+      start_period: 10s
+
+volumes:
+  pocket-id-data:
+  pocket-id-cache:

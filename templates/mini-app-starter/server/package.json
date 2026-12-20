@@ -1,0 +1,25 @@
+{
+  "name": "starter-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "db:generate-migrations": "drizzle-kit generate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@starter/auth": "workspace:*",
+    "@starter/shared": "workspace:*",
+    "drizzle-orm": "^0.44.7",
+    "hono": "^4.10.7",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251205.0",
+    "drizzle-kit": "^0.31.8",
+    "typescript": "~5.9.3",
+    "wrangler": "^4.53.0"
+  }
+}
