@@ -97,7 +97,7 @@ this).
    `route()` behind `requireMember()` from `server/src/auth.ts`.
 3. Fill in its card in `apps/console/mini-apps.json` (`new-app` added a row): follow
    "Add it to the landing grid" in `apps/console/docs/hosting-a-mini-app.md` — set
-   `group` to the app's `REQUIRED_GROUP` if it has one — then redeploy the host. The
+   `groups` to the app's `ALLOWED_GROUPS` — then redeploy the host. The
    registry is server-only: the console is members-only and `GET /api/my-apps` sends
    each member just the apps they may see. Deploy the app **before** the console: every
    row also binds the app's Worker for the MCP gateway.
@@ -125,7 +125,8 @@ EdDSA JWT signed with a private key only the console holds — plus a refresh to
 scoped to `/api/auth`. Every app is on the same origin, so it receives the cookie and
 verifies it itself with the public key (`verifySession` in `packages/auth`).
 Permissions are Pocket ID group names in the session: `admins` (site operators),
-`<slug>-admins` (one app's admins), and an app's optional `REQUIRED_GROUP`. There is
+`<slug>-admins` (one app's admins), and an app's `ALLOWED_GROUPS` (the exhaustive list
+of groups that may use it — admins included only if listed). There is
 no admin flag in any database, and identity is the Pocket ID subject, never an email.
 Because auth is a cookie, every API is same-origin only (`sameOriginOnly()`, no CORS).
 Details: `apps/console/CLAUDE.md` ("How sign-in works").

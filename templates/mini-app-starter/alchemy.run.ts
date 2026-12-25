@@ -30,9 +30,11 @@ const SESSION_PUBLIC_KEY = 'REPLACE_WITH_SESSION_PUBLIC_KEY'
 // app. (Members of `__SLUG__-admins` are admins of this app only.)
 const ADMIN_GROUP = 'admins'
 
-// Optional: restrict the whole app to one Pocket ID group, e.g. 'family'. Leave empty
-// to let every signed-in member use it.
-const REQUIRED_GROUP: string = ''
+// Every Pocket ID group whose members may use this app, e.g. ['family', 'admins'].
+// The list is exhaustive: admins get in only if listed here, and an empty list lets
+// nobody in. Mirror it in wrangler.toml (dev) and in the app's row of
+// apps/console/mini-apps.json (`groups`).
+const ALLOWED_GROUPS: string[] = ['admins']
 
 if (SESSION_PUBLIC_KEY.startsWith('REPLACE_WITH')) {
   throw new Error(
@@ -96,7 +98,7 @@ export const worker = await Worker('worker', {
     ...(hasRealOrigin ? { ALLOWED_PRODUCTION_ORIGIN } : {}),
     SESSION_PUBLIC_KEY,
     ADMIN_GROUP,
-    ...(REQUIRED_GROUP ? { REQUIRED_GROUP } : {}),
+    ALLOWED_GROUPS: ALLOWED_GROUPS.join(','),
     // Example runtime secret — the full pattern (see docs/secrets.md):
     //   1. add MY_SECRET= to .env and .env.example
     //   2. add it to [secrets] required in wrangler.toml (local dev)

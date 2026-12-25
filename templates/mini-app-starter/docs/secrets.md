@@ -11,7 +11,7 @@ The sorting rule: **does the Worker read it at runtime, and is it a secret?**
 |---|---|---|---|---|
 | **Infra/deploy creds** | `ALCHEMY_STATE_TOKEN`, `ALCHEMY_PASSWORD`, `ALCHEMY_STAGE`, `CLOUDFLARE_ACCOUNT_ID` | n/a (never reach the app runtime) | `.env`, read by the deploy (`tsx --env-file-if-exists=.env alchemy.run.ts`) | No — `.env` is gitignored |
 | **Runtime values from env files** (secrets AND non-secrets the Worker reads, e.g. an API key, an account id, a bucket name) | `MY_SECRET`, `R2_ACCOUNT_ID` | `.env.dev`, injected into `c.env` via `[secrets] required` in wrangler.toml (`wrangler dev --env-file .env.dev`) | binding in alchemy.run.ts, seeded from `.env` at deploy: `alchemy.secret.env.X` for secrets, `alchemy.env.X` for non-secrets — both throw if the var is unset | No — both files are gitignored |
-| **Committed non-secrets** | `ALLOWED_PRODUCTION_ORIGIN`, `SESSION_PUBLIC_KEY`, `ADMIN_GROUP`, `REQUIRED_GROUP` | committed literal in wrangler.toml `[vars]` if dev needs one (`ALLOWED_PRODUCTION_ORIGIN` is deliberately unset in dev; `SESSION_PUBLIC_KEY` there is the dev-only key matching the console's dev keypair) | committed literal in alchemy.run.ts | Yes — both files |
+| **Committed non-secrets** | `ALLOWED_PRODUCTION_ORIGIN`, `SESSION_PUBLIC_KEY`, `ADMIN_GROUP`, `ALLOWED_GROUPS` | committed literal in wrangler.toml `[vars]` if dev needs one (`ALLOWED_PRODUCTION_ORIGIN` is deliberately unset in dev; `SESSION_PUBLIC_KEY` there is the dev-only key matching the console's dev keypair) | committed literal in alchemy.run.ts | Yes — both files |
 
 `ALCHEMY_STATE_TOKEN` is a secret you invent yourself (not fetched from any service):
 it guards the small state Worker Alchemy deploys to your Cloudflare account. **One

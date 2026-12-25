@@ -26,15 +26,16 @@ export interface AppEntry {
   /** Palette key for the icon tile. */
   accent: AppAccent
   /**
-   * Show the app only to members of this Pocket ID group (plus `<slug>-admins` and the
-   * site admins). Match it to the app's own REQUIRED_GROUP: the app enforces access,
-   * this only decides who learns the app exists.
+   * Every Pocket ID group whose members see the app. Exhaustive: admins see it only if
+   * their group is listed, and an empty list shows it to nobody. Match it to the app's
+   * own ALLOWED_GROUPS: the app enforces access, this only decides who learns the app
+   * exists.
    */
-  group?: string
+  groups: string[]
 }
 
 /** What GET /api/my-apps sends for one app: the card, without who may see it. */
-export type AppSummary = Omit<AppEntry, 'group'>
+export type AppSummary = Omit<AppEntry, 'groups'>
 
 /** GET /api/my-apps */
 export interface MyAppsResponse {

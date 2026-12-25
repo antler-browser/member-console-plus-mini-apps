@@ -50,7 +50,8 @@ independently**. The monorepo changes how they're developed, not how they ship.
   it with the public key (`packages/auth`). Because auth is a cookie, every API is
   same-origin only.
 - **Permissions are Pocket ID groups.** `admins` runs the site, `<slug>-admins` runs one
-  app, and an app's optional `REQUIRED_GROUP` decides who may use it at all. No database
+  app, and an app's `ALLOWED_GROUPS` lists every group that may use it at all (admins
+  included only if listed). No database
   has an admin flag; identity is the Pocket ID subject, never an email.
 - **One MCP endpoint for every app.** Each app declares its *actions* (a role plus a zod
   input schema) and serves them at `GET /<slug>/api/actions` and
@@ -149,13 +150,13 @@ This copies `templates/mini-app-starter` into `apps/check-in`, then:
 
 The new app already trusts the console's session: `c.var.principal` in its routes is
 the signed-in member, with their Pocket ID groups. Members of `<slug>-admins` (or the
-site-wide `admins`) administer it, and setting `REQUIRED_GROUP` restricts it to one
-group. Build features through its actions layer (`server/src/actions`): each action
+site-wide `admins`) administer it, and `ALLOWED_GROUPS` lists every group that may use
+it — it starts as `admins` only. Build features through its actions layer (`server/src/actions`): each action
 declares its role and input schema, and becomes both a REST route for the app's own UI
 and an MCP tool. See the app's own `CLAUDE.md`.
 
 The one manual step is **filling in the app's card** in `apps/console/mini-apps.json`
-(description, icon, and a `group` if only one group may use it): follow "Add it to the
+(description, icon, and `groups` matching the app's `ALLOWED_GROUPS`): follow "Add it to the
 landing grid" in
 [`apps/console/docs/hosting-a-mini-app.md`](apps/console/docs/hosting-a-mini-app.md).
 Then deploy the app **before** redeploying the console, because the console binds every

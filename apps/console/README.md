@@ -20,7 +20,7 @@ This makes it easy to code, deploy and manage each app separately. Each app is b
 **Landing grid.** The cards shown at `/` come from `client/src/apps.ts` (the `apps` array).
 Each entry links to `/<slug>/` as a real cross-document navigation, so the request lands on
 that child app's Worker. Host-served routes (like Settings) are marked `internal` and use
-client-side routing instead. A card can name a `group` to be shown only to its members.
+client-side routing instead. A card lists the `groups` whose members see it; nobody else does.
 
 **Child apps.** Mini apps deploy as their own Workers, each with
 its own D1 database and (if needed) Durable Object. They bind a `<domain>/<slug>/*`

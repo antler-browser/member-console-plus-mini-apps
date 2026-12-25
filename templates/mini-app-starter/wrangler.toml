@@ -49,8 +49,9 @@ run_worker_first = true
 # alchemy.run.ts — never this one.
 SESSION_PUBLIC_KEY = "cgdaPhRpGWpYMBTM1ALk5lU3kq7r_4VabWDsTSvmHys"
 ADMIN_GROUP = "admins"
-# Restrict the app to one Pocket ID group (mirror alchemy.run.ts when you set it there).
-# REQUIRED_GROUP = "family"
+# Every Pocket ID group that may use the app, comma-separated (mirror alchemy.run.ts).
+# Exhaustive: admins only get in if listed, and an empty value lets nobody in.
+ALLOWED_GROUPS = "admins"
 
 # Dev server configuration
 [dev]

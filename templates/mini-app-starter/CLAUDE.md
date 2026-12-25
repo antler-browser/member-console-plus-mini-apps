@@ -46,7 +46,7 @@ This is a pnpm workspace monorepo with three packages:
 
 - `/server/src/index.ts` - Cloudflare Workers entry point with Hono router, the `route()` helper that mounts actions as REST endpoints, and WebSocket handling
 - `/server/src/actions/` - The actions layer: every operation on app data, defined once with its role and zod input schema (`types.ts`, `users.ts`, registry in `index.ts`, `manifest.ts` for the list the MCP gateway reads)
-- `/server/src/auth.ts` - This app's auth rules on top of `packages/auth`: `requireMember()` (with `REQUIRED_GROUP`), `requireAdmin()`, `isAdmin()`, `adminGroups()`; re-exports `session()`, `sameOriginOnly()`
+- `/server/src/auth.ts` - This app's auth rules on top of `packages/auth`: `requireMember()` (with `ALLOWED_GROUPS`), `allowedGroups()`, `requireAdmin()`, `isAdmin()`, `adminGroups()`; re-exports `session()`, `sameOriginOnly()`
 - `/server/src/config.ts` - `APP_SLUG` and `BASE_PATH`
 - `/server/src/broadcast.ts` - `broadcast(env, event, data)`: send a real-time event to every connected client
 - `/server/src/errors.ts` - `AppError`, `ValidationError`, `ForbiddenError`, `NotFoundError`: throw these to answer with a specific status
@@ -142,7 +142,7 @@ type Principal =
 App data endpoints are actions mounted with `route()` (see "Adding an endpoint" below). `requireMember()` answers 401 / 403 and sets `c.var.member`; the action's `role` decides whether members or only admins may run it:
 
 ```ts
-// Any member allowed into the app (401 otherwise; 403 if REQUIRED_GROUP is set and they're not in it)
+// Any member allowed into the app (401 otherwise; 403 unless they're in one of ALLOWED_GROUPS)
 app.post('/api/things', requireMember(), route(createThing, jsonBody, 'Failed to create thing', 201))
 
 // Admins of this app only: the action has role: 'admin' (403 for everyone else)
@@ -174,7 +174,7 @@ Authorization is Pocket ID groups — there is no admin column in the database:
 
 | Who | How it is decided |
 |---|---|
-| May use the app | every signed-in member, or only members of `REQUIRED_GROUP` if set (`alchemy.run.ts`; `wrangler.toml` in dev) |
+| May use the app | members of any group in `ALLOWED_GROUPS` (`alchemy.run.ts`; `wrangler.toml` in dev). Exhaustive: admins only if listed, and an empty list means nobody |
 | Admin of this app | member of `__SLUG__-admins`, or of the site-wide `ADMIN_GROUP` (default `admins`) |
 
 To make someone an admin, add them to the group in Pocket ID. Need another role? Create a group there and check it with `hasGroup`.
@@ -269,7 +269,7 @@ The host console serves one MCP gateway (`/mcp`) for the whole site. It reads th
 manifest (`GET /api/actions`) and offers every action in the `actions` registry to the
 member's MCP client as a tool named `__SLUG___<action name>`, run through
 `POST /api/actions/:name`. The gateway calls as the member, with their session, so role
-checks, `REQUIRED_GROUP` and input validation apply unchanged; there is no MCP code in
+checks, `ALLOWED_GROUPS` and input validation apply unchanged; there is no MCP code in
 this app. Consequences:
 
 - **Registering an action publishes it as a tool.** Its `description` is what a model
@@ -401,7 +401,7 @@ No manual migration steps needed - everything is handled by `alchemy.run.ts` con
 - A non-GET request without an `Origin` header (curl), or from another origin
 
 **Signed in but 403:**
-- `REQUIRED_GROUP` is set and the member isn't in it, or the route needs an admin
+- The member isn't in any of `ALLOWED_GROUPS` (admins included — they must be listed), or the route needs an admin
 - The member was just added to the group — it takes up to 15 minutes (or sign out and in)
 
 **Build Errors:**

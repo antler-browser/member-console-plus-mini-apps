@@ -24,9 +24,9 @@ export interface Env {
   // this app too. Defaults to `admins`.
   ADMIN_GROUP?: string
 
-  // Optional: only members of this Pocket ID group may use the app at all.
-  // Unset means every signed-in member can.
-  REQUIRED_GROUP?: string
+  // The Pocket ID groups whose members may use the app, comma-separated. Exhaustive:
+  // unset or empty means nobody can.
+  ALLOWED_GROUPS?: string
 
   // Example runtime secret (see docs/secrets.md for the full add-a-secret pattern).
   // Dev: plain string from `.env` via [secrets] required in wrangler.toml.

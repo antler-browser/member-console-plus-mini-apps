@@ -27,8 +27,9 @@ someone else, open `http://localhost:5173/api/auth/dev-login?name=Ada&groups=fam
 
 Decided by Pocket ID groups, not by anything in this app's database:
 
-- every signed-in member can use the app — unless you set `REQUIRED_GROUP` (in
-  `alchemy.run.ts`, and `wrangler.toml` for dev), which limits it to that group;
+- only members of the groups in `ALLOWED_GROUPS` can use the app (in `alchemy.run.ts`,
+  and `wrangler.toml` for dev). It starts as `admins` only; the list is exhaustive, so
+  admins get in only while they are listed, and an empty list lets nobody in;
 - members of `__SLUG__-admins`, and of the site-wide `admins` group, are its admins.
 
 ## Building features

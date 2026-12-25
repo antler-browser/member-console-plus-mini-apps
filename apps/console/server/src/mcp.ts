@@ -14,7 +14,7 @@
  * wrangler.toml): a Worker can't fetch another Worker's route on its own domain.
  * Each forwarded request carries a one-minute session token minted for the member, as
  * the same cookie a browser would send, so the app verifies and authorizes the call
- * exactly as it does for its own UI — `REQUIRED_GROUP`, admin-only actions and input
+ * exactly as it does for its own UI — `ALLOWED_GROUPS`, admin-only actions and input
  * validation all stay in the app.
  *
  * Stateless: a fresh MCP server per request, no Durable Object and no storage.

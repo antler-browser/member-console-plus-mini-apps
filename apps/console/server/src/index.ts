@@ -56,7 +56,7 @@ app.route('/api/auth', authRoutes)
  * holds no app list of its own, so a visitor never learns about an app they can't open.
  */
 app.get('/api/my-apps', requireMember(), (c) =>
-  c.json<MyAppsResponse>({ apps: visibleApps(c.env, c.var.member) }),
+  c.json<MyAppsResponse>({ apps: visibleApps(c.var.member) }),
 )
 
 /**

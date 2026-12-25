@@ -50,9 +50,9 @@ friendly name):
 
 | Group | Effect |
 |---|---|
-| `admins` (the `ADMIN_GROUP` literal in each `alchemy.run.ts`) | Operator of the whole site: admin in every mini app, and sees "Manage members" in Settings |
-| `<slug>-admins` | Admin of that one mini app only |
-| whatever an app names as its `REQUIRED_GROUP` | May use that app at all (apps without one are open to every signed-in member) |
+| `admins` (the `ADMIN_GROUP` literal in each `alchemy.run.ts`) | Operator of the whole site: admin in every mini app that lists `admins` in its `ALLOWED_GROUPS`, and sees "Manage members" in Settings |
+| `<slug>-admins` | Admin of that one mini app only (they must also be in one of its `ALLOWED_GROUPS` to get in) |
+| any group an app lists in its `ALLOWED_GROUPS` | May use that app at all. The list is exhaustive: nobody outside it gets in, admins included |
 
 Create `admins` and put yourself in it. Create the others as you need them.
 

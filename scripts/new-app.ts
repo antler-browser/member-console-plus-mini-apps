@@ -26,8 +26,8 @@
  *
  * The scaffolded app is fully wired for `/<slug>/` subpath serving, and already
  * trusts the host console's session (the template carries the session public key).
- * What stays manual is filling in the app's card (description, icon, accent, and a
- * `group` matching the app's REQUIRED_GROUP) — the closing checklist points at
+ * What stays manual is filling in the app's card (description, icon, accent, and
+ * `groups` matching the app's ALLOWED_GROUPS) — the closing checklist points at
  * apps/console/docs/hosting-a-mini-app.md.
  */
 
@@ -266,7 +266,7 @@ function registerWithGateway(): boolean {
 
   const registry = JSON.parse(fs.readFileSync(listPath, 'utf8')) as { slug: string }[]
   if (!registry.some((app) => app.slug === slug)) {
-    const entry = { slug, name: toTitleCase(slug), description: '', icon: '🧩', accent: 'slate' }
+    const entry = { slug, name: toTitleCase(slug), description: '', icon: '🧩', accent: 'slate', groups: ['admins'] }
     fs.writeFileSync(listPath, JSON.stringify([...registry, entry], null, 2) + '\n')
   }
 
@@ -333,7 +333,7 @@ Next steps:
      (routes attach automatically once ALLOWED_PRODUCTION_ORIGIN is your real domain —
       edit the literal in each app's alchemy.run.ts and the template's)
   4. Fill in the app's card in apps/console/mini-apps.json (description, icon, accent,
-     and a "group" matching REQUIRED_GROUP if the app is limited to one) — see "Add it
+     and "groups" matching the app's ALLOWED_GROUPS — both start as admins only) — see "Add it
      to the landing grid" in apps/console/docs/hosting-a-mini-app.md — then redeploy
      the host. Deploy the app FIRST: the console binds its Worker for the MCP gateway.
      Who may use or administer the app is decided by Pocket ID groups: see

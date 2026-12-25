@@ -5,7 +5,7 @@ import { Avatar } from '../components/Avatar'
 export function Home() {
   const { user, signedIn, forbidden, join, signIn, signOut } = useSession()
 
-  // Signed in, but not in the group this app requires (REQUIRED_GROUP).
+  // Signed in, but not in any group this app allows (ALLOWED_GROUPS).
   if (forbidden) {
     return (
       <div className="w-full max-w-md mx-auto card p-6 text-center">

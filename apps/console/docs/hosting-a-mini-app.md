@@ -136,7 +136,7 @@ uses, and needs:
 
 - the workspace's `packages/auth` (`verifySession`, `hasGroup`, and the Hono
   middleware `session()` / `sameOriginOnly()` / `requireMember()`); the app's
-  `server/src/auth.ts` adds its own rules on top (`requireAdmin()`, `REQUIRED_GROUP`).
+  `server/src/auth.ts` adds its own rules on top (`requireAdmin()`, `ALLOWED_GROUPS`).
 - `SESSION_PUBLIC_KEY` and `ADMIN_GROUP` bindings (literals in `alchemy.run.ts`; the
   dev values in `wrangler.toml`).
 - **No CORS middleware**, and `sameOriginOnly()` on the API: the session is a cookie,
@@ -171,7 +171,7 @@ card, then deploy.
 ### 1. Registry row — `apps/console/mini-apps.json`
 
 ```json
-{ "slug": "guestbook", "name": "Guestbook", "description": "…", "icon": "📖", "accent": "rose", "group": "family" }
+{ "slug": "guestbook", "name": "Guestbook", "description": "…", "icon": "📖", "accent": "rose", "groups": ["family", "admins"] }
 ```
 
 `accent` is a palette key: `slate | rose | emerald | sky | amber | violet`. The card
@@ -181,9 +181,10 @@ catch-all.
 
 The registry is **server-only**: the console is members-only, and `GET /api/my-apps`
 sends each member just the cards they may see, so nobody learns about an app they can't
-open. With no `group`, every member sees the card; with one, only members of that
-Pocket ID group, of `<slug>-admins` and site admins do. Set `group` to the app's
-`REQUIRED_GROUP` — the card's visibility is cosmetic, the app enforces access itself.
+open. `groups` is required and lists every Pocket ID group whose members see the card.
+It is exhaustive: admins see it only if their group is listed, and an empty list shows
+it to nobody. Set `groups` to the app's `ALLOWED_GROUPS` — the card's visibility is
+cosmetic, the app enforces access itself.
 The server checks every row on its first request and answers 500 naming a bad one.
 
 ### 2. MCP gateway binding

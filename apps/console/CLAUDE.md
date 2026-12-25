@@ -49,7 +49,7 @@ routes prerequisite) and [`docs/hosting-a-mini-app.md`](./docs/hosting-a-mini-ap
 - `src/index.ts` — Hono app: same-origin check, session middleware, mounts the auth
   routes, `GET /api/my-apps`
 - `src/apps.ts` — the registry: reads and checks `../mini-apps.json`, `listApps()`,
-  `visibleApps(env, principal)`
+  `visibleApps(principal)`
 - `src/auth-routes.ts` — the OIDC flow with Pocket ID and the cookies (table below)
 - `src/oidc.ts` — Pocket ID configuration, discovery, and claims → member; shared by
   the sign-in routes and the MCP bearer check
@@ -64,12 +64,12 @@ routes prerequisite) and [`docs/hosting-a-mini-app.md`](./docs/hosting-a-mini-ap
 ### Shared (`shared/`)
 
 - `src/index.ts` — types the console's client and server both use: `AppEntry` (registry
-  row), `AppSummary` (wire type, no `group`), `MyAppsResponse`, `APP_ACCENTS`.
+  row), `AppSummary` (wire type, no `groups`), `MyAppsResponse`, `APP_ACCENTS`.
   **Deliberately no registry**: this package is bundled into the client
 
 ### Registry (`mini-apps.json`)
 
-One row per mini app: `{ slug, name, description, icon, accent, group? }` (`accent` is
+One row per mini app: `{ slug, name, description, icon, accent, groups }` (`accent` is
 `slate | rose | emerald | sky | amber | violet`). Server-only — it gives the grid its
 cards (`server/src/apps.ts`) and the MCP gateway its bindings (`alchemy.run.ts`).
 `pnpm new-app` appends a row with placeholder card fields.
@@ -98,7 +98,7 @@ Local sign-in needs no Pocket ID — see "Local development" in
 |---|---|---|
 | `GET` | `/api` | Health check |
 | `GET` | `/api/auth/me` | `{ user, isAdmin, pocketIdUrl }`; `user: null` when signed out (never errors) |
-| `GET` | `/api/my-apps` | `{ apps: AppSummary[] }` — the registry rows this member may see, without `group`. 401 signed out |
+| `GET` | `/api/my-apps` | `{ apps: AppSummary[] }` — the registry rows this member may see, without `groups`. 401 signed out |
 | `GET` | `/api/auth/login?returnTo=` | Redirect to Pocket ID (or to dev-login in local dev with no client configured) |
 | `GET` | `/api/auth/callback` | Pocket ID redirects back here; sets the cookies, redirects to `returnTo` |
 | `POST` | `/api/auth/refresh` | Re-mint the session from the refresh token; 401 = sign in again |
@@ -214,19 +214,20 @@ groups is the whole model:
 
 - `ADMIN_GROUP` (default `admins`) — site operators.
 - `<slug>-admins` — admins of one mini app (checked by that app).
-- An app's optional `REQUIRED_GROUP` — who may use it at all.
+- An app's `ALLOWED_GROUPS` — every group that may use it at all. The list is
+  exhaustive: admins get in only if their group is listed, and an empty list means
+  nobody.
 
-The landing grid mirrors that: a registry row with no `group` is shown to every member;
-one with a `group` only to members of it, of `<slug>-admins`, or of `ADMIN_GROUP`. Keep
-`group` equal to the app's `REQUIRED_GROUP`. It decides visibility only; the app
-enforces access.
+The landing grid mirrors that: a registry row is shown only to members of one of its
+`groups` (required; same rules). Keep `groups` equal to the app's `ALLOWED_GROUPS`. It
+decides visibility only; the app enforces access.
 
 To change who can do what, change group membership in Pocket ID.
 
 ## Adding a mini app to the grid
 
 `pnpm new-app` appends the app's row to `mini-apps.json`; fill in its card fields (and
-`group`) and redeploy the host. An app trusts sessions because it carries the same
+`groups`) and redeploy the host. An app trusts sessions because it carries the same
 `SESSION_PUBLIC_KEY`; its row is the only server-side registration, and it also gives the
 MCP gateway a binding to the app — so the app must be deployed before the host. See
 [`docs/hosting-a-mini-app.md`](./docs/hosting-a-mini-app.md).
@@ -269,7 +270,7 @@ there only if that URL's callback is allowed in Pocket ID.
   `<origin>/mcp` (the client didn't send `resource`). Add its Pocket ID client ID to
   `MCP_CLIENT_IDS`.
 - **An app's card is missing** — no row in `mini-apps.json`, the console wasn't
-  redeployed, or its `group` is one the member isn't in (group changes take up to 15
+  redeployed, or the member is in none of its `groups` (group changes take up to 15
   minutes to reach the session). A malformed row makes `/api/my-apps` answer 500 —
   `wrangler tail` names the row.
 - **An app's tools are missing** — the app isn't in `mini-apps.json`, isn't deployed

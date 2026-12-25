@@ -33,19 +33,34 @@ export function isAdmin(env: Env, principal: Principal | null): boolean {
   return hasGroup(principal, ...adminGroups(env))
 }
 
-/** May this member use the app? Everyone, unless REQUIRED_GROUP narrows it. */
+/**
+ * The Pocket ID groups whose members may use this app (ALLOWED_GROUPS, comma-separated).
+ * The list is exhaustive: admins get in only if their group is listed, and an empty
+ * list lets nobody in.
+ */
+export function allowedGroups(env: Env): string[] {
+  return (env.ALLOWED_GROUPS ?? '')
+    .split(',')
+    .map((group) => group.trim())
+    .filter(Boolean)
+}
+
+/** May this member use the app? Only if they are in one of ALLOWED_GROUPS. */
 function isAllowedIn(env: Env, principal: MemberPrincipal): boolean {
-  if (!env.REQUIRED_GROUP) return true
-  return hasGroup(principal, env.REQUIRED_GROUP, ...adminGroups(env))
+  return hasGroup(principal, ...allowedGroups(env))
 }
 
 /**
- * 401 unless the caller is a signed-in member; 403 if REQUIRED_GROUP is set and they
- * aren't in it. Sets `c.var.member`.
+ * 401 unless the caller is a signed-in member; 403 unless they are in one of
+ * ALLOWED_GROUPS. Sets `c.var.member`.
  */
 export const requireMember = () =>
   requireSignedIn<Env>((member, env) => isAllowedIn(env, member) || "You don't have access to this app")
 
-/** 401 if signed out, 403 unless the member administers this app (see adminGroups). */
+/**
+ * 401 if signed out, 403 unless the member administers this app (see adminGroups).
+ * Routes usually sit behind requireMember() too, so an admin also needs to be in one
+ * of ALLOWED_GROUPS.
+ */
 export const requireAdmin = () =>
   requireSignedIn<Env>((member, env) => isAdmin(env, member) || 'Admin access required')
