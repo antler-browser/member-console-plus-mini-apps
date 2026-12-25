@@ -5,7 +5,7 @@
 This repo is the **host** for a collection of Console And Mini Apps Template mini apps. It's a single catch-all
 Cloudflare Worker that:
 
-- serves a **landing grid** of mini apps at `/` (driven by `client/src/apps.ts`),
+- serves a **landing grid** of mini apps at `/` (driven by `mini-apps.json`),
 - provides an **SPA fallback** for any path not claimed by a child app, and
 - **signs members in** for every app on the domain, through
   [Pocket ID](https://pocket-id.org).
@@ -17,10 +17,12 @@ This makes it easy to code, deploy and manage each app separately. Each app is b
 
 ## How it works
 
-**Landing grid.** The cards shown at `/` come from `client/src/apps.ts` (the `apps` array).
-Each entry links to `/<slug>/` as a real cross-document navigation, so the request lands on
-that child app's Worker. Host-served routes (like Settings) are marked `internal` and use
-client-side routing instead. A card lists the `groups` whose members see it; nobody else does.
+**Landing grid.** The cards shown at `/` come from `mini-apps.json`, a registry only the server
+reads: `GET /api/my-apps` sends each signed-in member just the apps they may see. A row
+lists the `groups` whose members see its card; nobody else does, admins included. Each card
+links to `/<slug>/` as a real cross-document navigation, so the request lands on that child
+app's Worker. The Settings card is served by the host itself, so it is defined in
+`client/src/lib/appCards.ts` and uses client-side routing instead.
 
 **Child apps.** Mini apps deploy as their own Workers, each with
 its own D1 database and (if needed) Durable Object. They bind a `<domain>/<slug>/*`
@@ -47,8 +49,8 @@ This is a pnpm workspace monorepo with three packages:
 | Package | Description |
 |---------|-------------|
 | `client/` | React landing grid + Settings (account, groups, sign out) |
-| `server/` | Hono host Worker: SPA fallback + sign-in routes (`/api/auth/*`) |
-| `shared/` | Session verification (the same file ships in every mini app) |
+| `server/` | Hono host Worker: SPA fallback, sign-in routes (`/api/auth/*`), app registry (`/api/my-apps`) and MCP gateway (`/mcp`) |
+| `shared/` | Types the client and server both use (session verification lives in the workspace's `packages/auth`) |
 
 ## Getting Started (local dev)
 
@@ -65,8 +67,9 @@ signing in as other members, or against a real local Pocket ID.
 
 ## Adding a mini app to the grid
 
-Add its card to `client/src/apps.ts` and redeploy the host — see **"Add it to the
-landing grid"** in [`docs/hosting-a-mini-app.md`](./docs/hosting-a-mini-app.md).
+`pnpm new-app` adds a row to `mini-apps.json`. Fill in its card, set `groups` to the app's
+`ALLOWED_GROUPS`, deploy the app, then redeploy the host — see **"Add it to the landing
+grid"** in [`docs/hosting-a-mini-app.md`](./docs/hosting-a-mini-app.md).
 
 ## Deployment
 
